@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+    <changeSet id="001-insert-seed" author="auto">
+        <insert tableName="app_user">
+            <column name="id" valueNumeric="1"/>
+            <column name="username" value="admin"/>
+            <column name="password"
+                    value="$2a$10$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"/> <!-- placeholder hashed password -->
+            <column name="role" value="ADMIN"/>
+            <column name="full_name" value="System Administrator"/>
+        </insert>
+
+        <insert tableName="book">
+            <column name="id" valueNumeric="1"/>
+            <column name="title" value="Clean Code"/>
+            <column name="author" value="Robert C. Martin"/>
+            <column name="isbn" value="9780132350884"/>
+            <column name="available_copies" valueNumeric="3"/>
+        </insert>
+        <insert tableName="book">
+            <column name="id" valueNumeric="2"/>
+            <column name="title" value="Effective Java"/>
+            <column name="author" value="Joshua Bloch"/>
+            <column name="isbn" value="9780134685991"/>
+            <column name="available_copies" valueNumeric="2"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>
