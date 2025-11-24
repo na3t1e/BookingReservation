@@ -1,18 +1,15 @@
 package com.example.bookreservation.dto;
 
-import lombok.*;
+import lombok.Builder;
 
 import java.time.OffsetDateTime;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder(toBuilder = true)
-public class ReservationDto {
-    private Long id;
-    private Long userId;
-    private Long bookId;
-    private OffsetDateTime reservedFrom;
-    private OffsetDateTime reservedTo;
-    private String status;
-}
+public record ReservationDto(
+        Long id,
+        Long userId,
+        Long bookId,
+        OffsetDateTime reservedFrom,
+        OffsetDateTime reservedTo,
+        String status
+) {}

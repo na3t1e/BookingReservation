@@ -6,7 +6,6 @@ import lombok.*;
 import java.io.Serializable;
 
 @Embeddable
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
 @EqualsAndHashCode
 public class BookAuthorId implements Serializable {
     private Long book;

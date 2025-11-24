@@ -1,7 +1,7 @@
 package com.example.bookreservation.model;
 
 public enum ReservationStatus {
-    PENDING,
+    RESERVED,
     CONFIRMED,
     CANCELLED,
     COMPLETED

@@ -1,36 +1,37 @@
 package com.example.bookreservation.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.Data;
+
 
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "reservation")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Data
 public class Reservation {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "book_id")
+    @JoinColumn(name = "book_id", nullable = false)
     private Book book;
 
+    @Column(name = "reserved_from", nullable = false)
     private OffsetDateTime reservedFrom;
+
+    @Column(name = "reserved_to", nullable = false)
     private OffsetDateTime reservedTo;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private ReservationStatus status;
+
+    @Version
+    private Long version;
 }

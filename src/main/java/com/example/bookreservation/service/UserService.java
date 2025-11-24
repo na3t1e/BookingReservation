@@ -8,7 +8,8 @@ import java.util.List;
 public interface UserService {
     UserDto create(UserDto dto);
     UserDto getById(Long id);
+    User getByIdEntity(Long id); // ← нужен для ReservationServiceImpl
     List<UserDto> findAll(int page, int size);
     void delete(Long id);
-
+    boolean isAdmin(Long userId);
 }

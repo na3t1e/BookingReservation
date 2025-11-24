@@ -4,8 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "book_author")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Data
 @IdClass(BookAuthorId.class)
 public class BookAuthor {
     @Id

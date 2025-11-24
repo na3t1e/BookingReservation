@@ -1,8 +1,6 @@
 package com.example.bookreservation.service;
 
-import com.example.bookreservation.dto.BookDto;
-import com.example.bookreservation.dto.ReservationDto;
-import com.example.bookreservation.dto.UserDto;
+import com.example.bookreservation.dto.*;
 import com.example.bookreservation.model.ReservationStatus;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,12 +25,9 @@ public class ReservationServiceIT {
             .withUsername("postgres")
             .withPassword("password");
 
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private BookService bookService;
-    @Autowired
-    private ReservationService reservationService;
+    @Autowired private UserService userService;
+    @Autowired private BookService bookService;
+    @Autowired private ReservationService reservationService;
 
     private static Long userId;
     private static Long bookId;
@@ -40,49 +35,77 @@ public class ReservationServiceIT {
     @Test
     @Order(1)
     void createFixtures() {
-        UserDto user = UserDto.builder().username("testuser").fullName("Test User").build();
-        user = userService.create(user);
-        userId = user.getId();
+        // 1. Создаём пользователя
+        UserDto createdUser = userService.create(
+                UserDto.builder()
+                        .username("testuser")
+                        .fullName("Test User")
+                        .role("MEMBER")
+                        .build()
+        );
+        userId = createdUser.id();
 
-        BookDto book = BookDto.builder().title("Domain Driven").author("Eric Evans").availableCopies(1).build();
-        book = bookService.create(book);
-        bookId = book.getId();
+        // 2. Создаём книгу — используем BookCreateUpdateDto!
+        BookCreateUpdateDto bookInput = new BookCreateUpdateDto(
+                "Domain-Driven Design",
+                "Eric Evans",
+                "978-0321125217",
+                1
+        );
+        BookDto createdBook = bookService.create(bookInput);
+        bookId = createdBook.id();
 
-        assertThat(book.getAvailableCopies()).isEqualTo(1);
+        assertThat(createdBook.availableCopies()).isEqualTo(1);
     }
 
     @Test
     @Order(2)
     void reserveAndDecrementCopies() {
-        ReservationDto dto = ReservationDto.builder()
-                .userId(userId)
-                .bookId(bookId)
-                .reservedFrom(OffsetDateTime.now())
-                .build();
-        ReservationDto res = reservationService.create(dto);
-        assertThat(res).isNotNull();
-        assertThat(res.getStatus()).isEqualTo(ReservationStatus.CONFIRMED.name());
+        OffsetDateTime from = OffsetDateTime.now().plusDays(1);
+        OffsetDateTime to = from.plusDays(7);
 
-        BookDto book = bookService.getById(bookId);
-        assertThat(book.getAvailableCopies()).isEqualTo(0);
+        ReservationCreateDto reservationRequest = new ReservationCreateDto(
+                userId,
+                bookId,
+                from,
+                to
+        );
+
+        ReservationDto reservation = reservationService.create(reservationRequest);
+
+        assertThat(reservation).isNotNull();
+        assertThat(reservation.status()).isIn("RESERVED", "CONFIRMED");
+
+        BookDto bookAfter = bookService.getById(bookId);
+        assertThat(bookAfter.availableCopies()).isZero();
     }
 
     @Test
     @Order(3)
     void cannotReserveWhenNoCopies() {
-        ReservationDto dto = ReservationDto.builder().userId(userId).bookId(bookId).build();
-        assertThatThrownBy(() -> reservationService.create(dto)).isInstanceOf(RuntimeException.class);
+        ReservationCreateDto request = new ReservationCreateDto(
+                userId,
+                bookId,
+                OffsetDateTime.now().plusDays(2),
+                OffsetDateTime.now().plusDays(9)
+        );
+
+        assertThatThrownBy(() -> reservationService.create(request))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("No available copies")
+                .hasMessageNotContaining("null");
     }
 
     @Test
     @Order(4)
     void cancelReservationRestoresCopy() {
-        List<ReservationDto> list = reservationService.findByUser(userId);
-        assertThat(list).isNotEmpty();
-        ReservationDto r = list.get(0);
-        reservationService.cancel(r.getId());
+        List<ReservationDto> userReservations = reservationService.findByUser(userId);
+        assertThat(userReservations).isNotEmpty();
 
-        BookDto book = bookService.getById(bookId);
-        assertThat(book.getAvailableCopies()).isEqualTo(1);
+        ReservationDto reservation = userReservations.get(0);
+        reservationService.cancel(reservation.id(), userId);
+
+        BookDto bookAfterCancel = bookService.getById(bookId);
+        assertThat(bookAfterCancel.availableCopies()).isEqualTo(1);
     }
 }

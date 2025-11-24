@@ -1,15 +1,12 @@
 package com.example.bookreservation.dto;
 
-import lombok.*;
+import lombok.Builder;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder(toBuilder = true)
-public class BookDto {
-    private Long id;
-    private String title;
-    private String author;
-    private String isbn;
-    private Integer availableCopies;
-}
+public record BookDto(
+        Long id,
+        String title,
+        String author,
+        String isbn,
+        Integer availableCopies
+) {}
