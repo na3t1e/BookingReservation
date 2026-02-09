@@ -1,0 +1,12 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${READER_DB_HOST:reader-db}:${READER_DB_PORT:5432}/${READER_DB_NAME:reader_db}
+    username: ${READER_DB_USER:postgres}
+    password: ${READER_DB_PASSWORD:postgres}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+

@@ -1,0 +1,57 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: reader-service
+              uri: lb://reader-service
+              predicates:
+                - Path=/api/readers/**,/internal/readers/**
+            - id: reader-service-openapi
+              uri: lb://reader-service
+              predicates:
+                - Path=/reader/v3/api-docs
+              filters:
+                - RewritePath=/reader/v3/api-docs, /v3/api-docs
+            - id: catalog-service
+              uri: lb://catalog-service
+              predicates:
+                - Path=/api/books/**,/internal/books/**
+            - id: catalog-service-openapi
+              uri: lb://catalog-service
+              predicates:
+                - Path=/catalog/v3/api-docs
+              filters:
+                - RewritePath=/catalog/v3/api-docs, /v3/api-docs
+            - id: reservation-service
+              uri: lb://reservation-service
+              predicates:
+                - Path=/api/reservations/**
+            - id: reservation-service-openapi
+              uri: lb://reservation-service
+              predicates:
+                - Path=/reservation/v3/api-docs
+              filters:
+                - RewritePath=/reservation/v3/api-docs, /v3/api-docs
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: reader-service
+        url: /reader/v3/api-docs
+      - name: catalog-service
+        url: /catalog/v3/api-docs
+      - name: reservation-service
+        url: /reservation/v3/api-docs
+
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5
+

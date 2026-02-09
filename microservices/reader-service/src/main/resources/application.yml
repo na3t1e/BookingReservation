@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: reader-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://config-server:8888}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+

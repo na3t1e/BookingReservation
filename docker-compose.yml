@@ -1,28 +1,224 @@
-services:
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_DB: bookdb
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-    ports:
-      - "5432:5432"
-    volumes:
-      - db_data:/var/lib/postgresql/data
-
-  app:
+﻿services:
+  config-server:
+    container_name: config-server
     build:
-      context: .
-      dockerfile: Dockerfile
-    depends_on:
-      - db
+      context: ./microservices
+      dockerfile: config-server/Dockerfile
     environment:
-      DATABASE_URL: jdbc:postgresql://db:5432/bookdb
-      DATABASE_USERNAME: postgres
-      DATABASE_PASSWORD: password
+      PORT: 8888
+      CONFIG_REPO_PATH: file:/config-repo
+    volumes:
+      - ./microservices/config-repo:/config-repo:ro
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8888/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  discovery-server:
+    container_name: discovery-server
+    build:
+      context: ./microservices
+      dockerfile: discovery-server/Dockerfile
+    environment:
+      PORT: 8761
+      CONFIG_SERVER_URL: http://config-server:8888
+    depends_on:
+      config-server:
+        condition: service_healthy
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+    restart: unless-stopped
+
+  reader-db:
+    image: postgres:17-alpine
+    container_name: reader-db
+    environment:
+      POSTGRES_DB: reader_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - reader-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reader_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  catalog-db:
+    image: postgres:17-alpine
+    container_name: catalog-db
+    environment:
+      POSTGRES_DB: catalog_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - catalog-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d catalog_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  reservation-db:
+    image: postgres:17-alpine
+    container_name: reservation-db
+    environment:
+      POSTGRES_DB: reservation_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - reservation-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reservation_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  reader-service:
+    container_name: reader-service
+    build:
+      context: ./microservices
+      dockerfile: reader-service/Dockerfile
+    environment:
+      PORT: 8081
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka
+      READER_DB_HOST: reader-db
+      READER_DB_PORT: 5432
+      READER_DB_NAME: reader_db
+      READER_DB_USER: postgres
+      READER_DB_PASSWORD: postgres
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      reader-db:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+
+  catalog-service:
+    container_name: catalog-service
+    build:
+      context: ./microservices
+      dockerfile: catalog-service/Dockerfile
+    environment:
+      PORT: 8082
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka
+      CATALOG_DB_HOST: catalog-db
+      CATALOG_DB_PORT: 5432
+      CATALOG_DB_NAME: catalog_db
+      CATALOG_DB_USER: postgres
+      CATALOG_DB_PASSWORD: postgres
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      catalog-db:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+
+  reservation-service:
+    container_name: reservation-service
+    build:
+      context: ./microservices
+      dockerfile: reservation-service/Dockerfile
+    environment:
+      PORT: 8083
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka
+      RESERVATION_DB_HOST: reservation-db
+      RESERVATION_DB_PORT: 5432
+      RESERVATION_DB_NAME: reservation_db
+      RESERVATION_DB_USER: postgres
+      RESERVATION_DB_PASSWORD: postgres
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      reservation-db:
+        condition: service_healthy
+      reader-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 35s
+    restart: unless-stopped
+
+  gateway-service:
+    container_name: gateway-service
+    build:
+      context: ./microservices
+      dockerfile: gateway-service/Dockerfile
+    environment:
       PORT: 8080
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_SERVER_URL: http://discovery-server:8761/eureka
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      reader-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      reservation-service:
+        condition: service_healthy
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 35s
+    restart: unless-stopped
 
 volumes:
-  db_data:
+  reader-db-data:
+  catalog-db-data:
+  reservation-db-data:

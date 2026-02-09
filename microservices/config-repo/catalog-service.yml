@@ -1,0 +1,15 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://${CATALOG_DB_HOST:catalog-db}:${CATALOG_DB_PORT:5432}/${CATALOG_DB_NAME:catalog_db}
+    username: ${CATALOG_DB_USER:postgres}
+    password: ${CATALOG_DB_PASSWORD:postgres}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    url: jdbc:postgresql://${CATALOG_DB_HOST:catalog-db}:${CATALOG_DB_PORT:5432}/${CATALOG_DB_NAME:catalog_db}
+    user: ${CATALOG_DB_USER:postgres}
+    password: ${CATALOG_DB_PASSWORD:postgres}
+
