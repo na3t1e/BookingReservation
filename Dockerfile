@@ -1,17 +1,13 @@
 # ---------- BUILD ----------
 FROM maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /app
+COPY . .
+RUN mvn clean package -DskipTests
 
-# Кешируем зависимости
-COPY pom.xml .
-RUN mvn -B dependency:go-offline
-
-# Копируем исходники и собираем
-COPY src ./src
-RUN mvn -B clean package -DskipTests
-
-# ---------- RUN ----------
-FROM eclipse-temurin:21-jdk-jammy
-VOLUME /tmp
-COPY --from=builder /app/target/book-reservation-0.0.1-SNAPSHOT.jar app.jar
-ENTRYPOINT ["java", "-jar", "/app.jar"]
+# ---------- RUNTIME ----------
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+# Копируем JAR файл
+COPY --from=builder /app/target/bookReservation-0.0.1-SNAPSHOT.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]

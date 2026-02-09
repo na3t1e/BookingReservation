@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="ru"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReservationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookReservation</a> &gt; <a href="index.source.html" class="el_package">com.example.bookreservation.service.impl</a> &gt; <span class="el_source">ReservationServiceImpl.java</span></div><h1>ReservationServiceImpl.java</h1><pre class="source lang-java linenums">package com.example.bookreservation.service.impl;
+
+import com.example.bookreservation.dto.ReservationCreateDto;
+import com.example.bookreservation.dto.ReservationDto;
+import com.example.bookreservation.exception.BusinessException;
+import com.example.bookreservation.exception.NotFoundException;
+import com.example.bookreservation.model.Book;
+import com.example.bookreservation.model.Reader;
+import com.example.bookreservation.model.Reservation;
+import com.example.bookreservation.model.ReservationStatus;
+import com.example.bookreservation.repository.ReservationRepository;
+import com.example.bookreservation.service.BookService;
+import com.example.bookreservation.service.ReaderService;
+import com.example.bookreservation.service.ReservationService;
+import java.time.OffsetDateTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ReservationServiceImpl implements ReservationService {
+
+  private final ReservationRepository reservationRepository;
+  private final BookService bookService;
+  private final ReaderService readerService;
+
+  @Override
+  @Transactional
+  public ReservationDto create(ReservationCreateDto createDto) {
+<span class="fc" id="L33">    OffsetDateTime from = createDto.reservedFrom();</span>
+<span class="fc" id="L34">    OffsetDateTime to = createDto.reservedTo();</span>
+
+<span class="fc" id="L36">    validatePeriod(from, to);</span>
+
+<span class="fc" id="L38">    Reader reader = readerService.getByIdEntity(createDto.readerId());</span>
+<span class="fc" id="L39">    Book book = bookService.getByIdEntity(createDto.bookId());</span>
+
+<span class="fc" id="L41">    ensureNoOverlap(book.getId(), null, from, to);</span>
+<span class="fc" id="L42">    ensureBookHasCopies(book);</span>
+
+<span class="fc" id="L44">    Reservation reservation = new Reservation();</span>
+<span class="fc" id="L45">    reservation.setReader(reader);</span>
+<span class="fc" id="L46">    reservation.setBook(book);</span>
+<span class="fc" id="L47">    reservation.setReservedFrom(from);</span>
+<span class="fc" id="L48">    reservation.setReservedTo(to);</span>
+<span class="fc" id="L49">    reservation.setStatus(ReservationStatus.RESERVED);</span>
+
+<span class="fc" id="L51">    bookService.decrementAvailableCopies(book.getId());</span>
+<span class="fc" id="L52">    return toDto(reservationRepository.save(reservation));</span>
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ReservationDto getById(Long id) {
+<span class="fc" id="L58">    return reservationRepository</span>
+<span class="fc" id="L59">        .findById(id)</span>
+<span class="fc" id="L60">        .map(this::toDto)</span>
+<span class="fc" id="L61">        .orElseThrow(() -&gt; new NotFoundException(&quot;Reservation not found: &quot; + id));</span>
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List&lt;ReservationDto&gt; findByReader(Long readerId, int page, int size) {
+<span class="fc" id="L67">    readerService.getById(readerId);</span>
+<span class="fc" id="L68">    return reservationRepository</span>
+<span class="fc" id="L69">        .findByReaderId(readerId, PageRequest.of(page, Math.min(size, 50)))</span>
+<span class="fc" id="L70">        .stream()</span>
+<span class="fc" id="L71">        .map(this::toDto)</span>
+<span class="fc" id="L72">        .toList();</span>
+  }
+
+  @Override
+  @Transactional
+  public ReservationDto update(Long id, ReservationCreateDto updateDto) {
+<span class="fc" id="L78">    Reservation reservation =</span>
+        reservationRepository
+<span class="fc" id="L80">            .findById(id)</span>
+<span class="pc" id="L81">            .orElseThrow(() -&gt; new NotFoundException(&quot;Reservation not found: &quot; + id));</span>
+
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">    if (reservation.getStatus() == ReservationStatus.CANCELLED) {</span>
+<span class="nc" id="L84">      throw new BusinessException(&quot;Cancelled reservation cannot be updated&quot;, 409);</span>
+    }
+
+<span class="fc" id="L87">    OffsetDateTime from = updateDto.reservedFrom();</span>
+<span class="fc" id="L88">    OffsetDateTime to = updateDto.reservedTo();</span>
+<span class="fc" id="L89">    validatePeriod(from, to);</span>
+
+<span class="fc" id="L91">    Reader reader = readerService.getByIdEntity(updateDto.readerId());</span>
+<span class="fc" id="L92">    Book targetBook = bookService.getByIdEntity(updateDto.bookId());</span>
+<span class="fc" id="L93">    Book sourceBook = reservation.getBook();</span>
+
+<span class="fc" id="L95">    ensureNoOverlap(targetBook.getId(), reservation.getId(), from, to);</span>
+
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">    if (!sourceBook.getId().equals(targetBook.getId())) {</span>
+<span class="nc" id="L98">      ensureBookHasCopies(targetBook);</span>
+<span class="nc" id="L99">      bookService.decrementAvailableCopies(targetBook.getId());</span>
+<span class="nc" id="L100">      bookService.incrementAvailableCopies(sourceBook.getId());</span>
+<span class="nc" id="L101">      reservation.setBook(targetBook);</span>
+    }
+
+<span class="fc" id="L104">    reservation.setReader(reader);</span>
+<span class="fc" id="L105">    reservation.setReservedFrom(from);</span>
+<span class="fc" id="L106">    reservation.setReservedTo(to);</span>
+
+<span class="fc" id="L108">    return toDto(reservationRepository.save(reservation));</span>
+  }
+
+  @Override
+  @Transactional
+  public void delete(Long reservationId, Long performedByReaderId) {
+<span class="fc" id="L114">    Reservation reservation =</span>
+        reservationRepository
+<span class="fc" id="L116">            .findById(reservationId)</span>
+<span class="pc" id="L117">            .orElseThrow(() -&gt; new NotFoundException(&quot;Reservation not found: &quot; + reservationId));</span>
+
+<span class="fc" id="L119">    ensureCanManageReservation(reservation, performedByReaderId);</span>
+
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">    if (reservation.getStatus() != ReservationStatus.CANCELLED) {</span>
+<span class="fc" id="L122">      bookService.incrementAvailableCopies(reservation.getBook().getId());</span>
+    }
+
+<span class="fc" id="L125">    reservationRepository.delete(reservation);</span>
+<span class="fc" id="L126">  }</span>
+
+  @Override
+  @Transactional
+  public void cancel(Long reservationId, Long performedByReaderId) {
+<span class="fc" id="L131">    Reservation reservation =</span>
+        reservationRepository
+<span class="fc" id="L133">            .findById(reservationId)</span>
+<span class="fc" id="L134">            .orElseThrow(() -&gt; new NotFoundException(&quot;Reservation not found: &quot; + reservationId));</span>
+
+<span class="fc" id="L136">    ensureCanManageReservation(reservation, performedByReaderId);</span>
+
+<span class="fc bfc" id="L138" title="All 2 branches covered.">    if (reservation.getStatus() == ReservationStatus.CANCELLED) {</span>
+<span class="fc" id="L139">      return;</span>
+    }
+
+<span class="fc" id="L142">    reservation.setStatus(ReservationStatus.CANCELLED);</span>
+<span class="fc" id="L143">    reservationRepository.save(reservation);</span>
+<span class="fc" id="L144">    bookService.incrementAvailableCopies(reservation.getBook().getId());</span>
+<span class="fc" id="L145">  }</span>
+
+  private void ensureCanManageReservation(Reservation reservation, Long performedByReaderId) {
+<span class="fc" id="L148">    boolean isOwner = reservation.getReader().getId().equals(performedByReaderId);</span>
+<span class="fc" id="L149">    boolean isAdmin = readerService.isAdmin(performedByReaderId);</span>
+
+<span class="fc bfc" id="L151" title="All 4 branches covered.">    if (!isOwner &amp;&amp; !isAdmin) {</span>
+<span class="fc" id="L152">      throw new BusinessException(&quot;You can only cancel your own reservations&quot;, 403);</span>
+    }
+<span class="fc" id="L154">  }</span>
+
+  private void validatePeriod(OffsetDateTime from, OffsetDateTime to) {
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">    if (to.isBefore(from)</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">        || to.isEqual(from)</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">        || from.isBefore(OffsetDateTime.now().minusMinutes(1))) {</span>
+<span class="nc" id="L160">      throw new BusinessException(&quot;Invalid reservation period&quot;, 400);</span>
+    }
+<span class="fc" id="L162">  }</span>
+
+  private void ensureBookHasCopies(Book book) {
+<span class="fc bfc" id="L165" title="All 2 branches covered.">    if (book.getAvailableCopies() &lt;= 0) {</span>
+<span class="fc" id="L166">      throw new BusinessException(&quot;No available copies&quot;, 409);</span>
+    }
+<span class="fc" id="L168">  }</span>
+
+  private void ensureNoOverlap(
+      Long bookId, Long currentReservationId, OffsetDateTime from, OffsetDateTime to) {
+    boolean overlap =
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        currentReservationId == null</span>
+<span class="fc" id="L174">            ? reservationRepository.existsByBookIdAndPeriodOverlap(bookId, from, to)</span>
+<span class="fc" id="L175">            : reservationRepository.existsByBookIdAndPeriodOverlapExcludingReservation(</span>
+                bookId, currentReservationId, from, to);
+
+<span class="fc bfc" id="L178" title="All 2 branches covered.">    if (overlap) {</span>
+<span class="fc" id="L179">      throw new BusinessException(&quot;Book is already reserved for this period&quot;, 409);</span>
+    }
+<span class="fc" id="L181">  }</span>
+
+  private ReservationDto toDto(Reservation reservation) {
+<span class="fc" id="L184">    return ReservationDto.builder()</span>
+<span class="fc" id="L185">        .id(reservation.getId())</span>
+<span class="fc" id="L186">        .readerId(reservation.getReader().getId())</span>
+<span class="fc" id="L187">        .bookId(reservation.getBook().getId())</span>
+<span class="fc" id="L188">        .reservedFrom(reservation.getReservedFrom())</span>
+<span class="fc" id="L189">        .reservedTo(reservation.getReservedTo())</span>
+<span class="fc" id="L190">        .status(reservation.getStatus().name())</span>
+<span class="fc" id="L191">        .build();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="ru"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookReservation</a> &gt; <a href="index.source.html" class="el_package">com.example.bookreservation.controller</a> &gt; <span class="el_source">BookController.java</span></div><h1>BookController.java</h1><pre class="source lang-java linenums">package com.example.bookreservation.controller;
+
+import com.example.bookreservation.dto.BookCreateUpdateDto;
+import com.example.bookreservation.dto.BookDto;
+import com.example.bookreservation.service.BookService;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Slice;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(&quot;/api/books&quot;)
+@RequiredArgsConstructor
+public class BookController {
+
+  private final BookService bookService;
+
+  @PostMapping
+  public ResponseEntity&lt;BookDto&gt; create(@Valid @RequestBody BookCreateUpdateDto dto) {
+<span class="fc" id="L31">    return ResponseEntity.status(201).body(bookService.create(dto));</span>
+  }
+
+  @GetMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;BookDto&gt; getById(@PathVariable(&quot;id&quot;) Long id) {
+<span class="nc" id="L36">    return ResponseEntity.ok(bookService.getById(id));</span>
+  }
+
+  @GetMapping
+  public ResponseEntity&lt;List&lt;BookDto&gt;&gt; findAll(
+      @RequestParam(value = &quot;title&quot;, required = false) String title,
+      @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) int page,
+      @RequestParam(value = &quot;size&quot;, defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L44">    Page&lt;BookDto&gt; books = bookService.findAll(title, page, size);</span>
+<span class="fc" id="L45">    return ResponseEntity.ok()</span>
+<span class="fc" id="L46">        .header(&quot;X-Total-Count&quot;, String.valueOf(books.getTotalElements()))</span>
+<span class="fc" id="L47">        .body(books.getContent());</span>
+  }
+
+  @GetMapping(&quot;/scroll&quot;)
+  public ResponseEntity&lt;List&lt;BookDto&gt;&gt; findAllScroll(
+      @RequestParam(value = &quot;title&quot;, required = false) String title,
+      @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) int page,
+      @RequestParam(value = &quot;size&quot;, defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L55">    Slice&lt;BookDto&gt; books = bookService.findAllSlice(title, page, size);</span>
+<span class="fc" id="L56">    return ResponseEntity.ok()</span>
+<span class="fc" id="L57">        .header(&quot;X-Has-Next&quot;, String.valueOf(books.hasNext()))</span>
+<span class="fc" id="L58">        .body(books.getContent());</span>
+  }
+
+  @PutMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;BookDto&gt; update(
+      @PathVariable(&quot;id&quot;) Long id, @Valid @RequestBody BookCreateUpdateDto dto) {
+<span class="fc" id="L64">    return ResponseEntity.ok(bookService.update(id, dto));</span>
+  }
+
+  @DeleteMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;Void&gt; delete(@PathVariable(&quot;id&quot;) Long id) {
+<span class="fc" id="L69">    bookService.delete(id);</span>
+<span class="fc" id="L70">    return ResponseEntity.noContent().build();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

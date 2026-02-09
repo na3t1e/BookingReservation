@@ -1,0 +1,15 @@
+com\example\bookreservation\service\ReservationServiceTest$2.class
+com\example\bookreservation\service\ReservationServiceTest$1.class
+com\example\bookreservation\repository\ReservationRepositoryTest.class
+com\example\bookreservation\DBTest.class
+com\example\bookreservation\base\BaseIntegrationTest.class
+com\example\bookreservation\controller\ReservationControllerIT.class
+com\example\bookreservation\controller\ReaderControllerTest.class
+com\example\bookreservation\repository\BookRepositoryTest.class
+com\example\bookreservation\service\BookServiceTest.class
+com\example\bookreservation\controller\ReaderControllerIT.class
+com\example\bookreservation\service\ReaderServiceTest.class
+com\example\bookreservation\service\ReservationServiceTest.class
+com\example\bookreservation\repository\ReaderRepositoryTest.class
+com\example\bookreservation\controller\BookControllerIT.class
+com\example\bookreservation\controller\BookControllerTest.class
