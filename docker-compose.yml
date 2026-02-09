@@ -1,25 +1,30 @@
 services:
   db:
-    image: postgres:15
+    image: postgres:16
     environment:
       POSTGRES_DB: bookdb
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: reservuser
+      POSTGRES_PASSWORD: password123
     ports:
       - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U reservuser -d bookdb" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - db_data:/var/lib/postgresql/data
 
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: .
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
-      DATABASE_URL: jdbc:postgresql://db:5432/bookdb
-      DATABASE_USERNAME: postgres
-      DATABASE_PASSWORD: password
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://db:5432/bookdb
+      DB_USER: reservuser
+      DB_PASSWORD: password123
       PORT: 8080
     ports:
       - "8080:8080"

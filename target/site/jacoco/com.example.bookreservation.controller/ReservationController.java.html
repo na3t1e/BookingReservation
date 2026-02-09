@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="ru"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReservationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">bookReservation</a> &gt; <a href="index.source.html" class="el_package">com.example.bookreservation.controller</a> &gt; <span class="el_source">ReservationController.java</span></div><h1>ReservationController.java</h1><pre class="source lang-java linenums">package com.example.bookreservation.controller;
+
+import com.example.bookreservation.dto.ReservationCreateDto;
+import com.example.bookreservation.dto.ReservationDto;
+import com.example.bookreservation.service.ReservationService;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(&quot;/api/reservations&quot;)
+@RequiredArgsConstructor
+public class ReservationController {
+
+  private final ReservationService reservationService;
+
+  @PostMapping
+  public ResponseEntity&lt;ReservationDto&gt; create(@Valid @RequestBody ReservationCreateDto dto) {
+<span class="fc" id="L29">    return ResponseEntity.status(201).body(reservationService.create(dto));</span>
+  }
+
+  @GetMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;ReservationDto&gt; get(@PathVariable(&quot;id&quot;) Long id) {
+<span class="fc" id="L34">    return ResponseEntity.ok(reservationService.getById(id));</span>
+  }
+
+  @GetMapping(&quot;/by-reader/{readerId}&quot;)
+  public ResponseEntity&lt;List&lt;ReservationDto&gt;&gt; byReader(
+      @PathVariable(&quot;readerId&quot;) Long readerId,
+      @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) int page,
+      @RequestParam(value = &quot;size&quot;, defaultValue = &quot;20&quot;) int size) {
+<span class="fc" id="L42">    return ResponseEntity.ok(reservationService.findByReader(readerId, page, size));</span>
+  }
+
+  @PutMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;ReservationDto&gt; update(
+      @PathVariable(&quot;id&quot;) Long id, @Valid @RequestBody ReservationCreateDto dto) {
+<span class="fc" id="L48">    return ResponseEntity.ok(reservationService.update(id, dto));</span>
+  }
+
+  @PostMapping(&quot;/{id}/cancel&quot;)
+  public ResponseEntity&lt;Void&gt; cancel(
+      @PathVariable(&quot;id&quot;) Long id, @RequestParam(&quot;readerId&quot;) Long readerId) {
+<span class="fc" id="L54">    reservationService.cancel(id, readerId);</span>
+<span class="fc" id="L55">    return ResponseEntity.noContent().build();</span>
+  }
+
+  @DeleteMapping(&quot;/{id}&quot;)
+  public ResponseEntity&lt;Void&gt; delete(
+      @PathVariable(&quot;id&quot;) Long id, @RequestParam(&quot;readerId&quot;) Long readerId) {
+<span class="fc" id="L61">    reservationService.delete(id, readerId);</span>
+<span class="fc" id="L62">    return ResponseEntity.noContent().build();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
